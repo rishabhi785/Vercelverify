@@ -1,1 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Verification</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 24px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 16px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 32px;
+            line-height: 1.5;
+        }
+        
+        .status {
+            padding: 16px;
+            border-radius: 8px;
+            margin: 24px 0;
+            font-weight: 500;
+        }
+        
+        .status.loading {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #bbdefb;
+        }
+        
+        .status.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+        
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+        
+        .device-info {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 24px 0;
+            text-align: left;
+            font-size: 14px;
+        }
+        
+        .device-info h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+        
+        .device-info p {
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 16px;
+        }
+        
+        .btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .footer {
+            margin-top: 32px;
+            color: #999;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">🔐</div>
+        <h1>Device Verification</h1>
+        <p class="subtitle">We need to verify your device to ensure account security and prevent abuse.</p>
+        
+        <div id="status" class="status loading">
+            <span class="spinner"></span>
+            Collecting device information...
+        </div>
+        
+        <div id="device-info" class="device-info" style="display: none;">
+            <h3>Device Information</h3>
+            <p id="browser-info"></p>
+            <p id="screen-info"></p>
+            <p id="system-info"></p>
+        </div>
+        
+        <button id="verify-btn" class="btn" onclick="verifyDevice()" disabled>
+            Verify Device
+        </button>
+        
+        <div class="footer">
+            <p>This process is secure and anonymous.<br>
+            Your device information is only used for verification.</p>
+        </div>
+    </div>
+
+    <script>
+        // Device fingerprinting and verification logic
+        let deviceData = {};
+        let isDataCollected = false;
+        
+        // Get URL parameters
+        function getUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            return {
+                token: params.get('token'),
+                user_id: params.get('user_id')
+            };
+        }
+        
+        // Collect device fingerprint data
+        async function collectDeviceData() {
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Canvas fingerprint
+                ctx.textBaseline = 'top';
+                ctx.font = '14px Arial';
+                ctx.fillText('Device fingerprint test 🔐', 2, 2);
+                const canvasFingerprint = canvas.toDataURL();
+                
+                // WebGL fingerprint
+                let webglFingerprint = '';
+                try {
+                    const webgl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                    if (webgl) {
+                        const renderer = webgl.getParameter(webgl.RENDERER);
+                        const vendor = webgl.getParameter(webgl.VENDOR);
+                        webglFingerprint = `${vendor}|${renderer}`;
+                    }
+                } catch (e) {
+                    webglFingerprint = 'WebGL not supported';
+                }
+                
+                // Collect comprehensive device data
+                deviceData = {
+                    // Basic browser info
+                    userAgent: navigator.userAgent,
+                    language: navigator.language,
+                    languages: navigator.languages ? navigator.languages.join(',') : '',
+                    platform: navigator.platform,
+                    cookieEnabled: navigator.cookieEnabled,
+                    doNotTrack: navigator.doNotTrack || 'unknown',
+                    
+                    // Screen information
+                    screenWidth: screen.width,
+                    screenHeight: screen.height,
+                    availWidth: screen.availWidth,
+                    availHeight: screen.availHeight,
+                    colorDepth: screen.colorDepth,
+                    pixelDepth: screen.pixelDepth,
+                    
+                    // Window information
+                    windowWidth: window.innerWidth,
+                    windowHeight: window.innerHeight,
+                    
+                    // Timezone
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    timezoneOffset: new Date().getTimezoneOffset(),
+                    
+                    // Touch support
+                    touchSupport: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
+                    
+                    // Hardware info
+                    hardwareConcurrency: navigator.hardwareConcurrency || 'unknown',
+                    deviceMemory: navigator.deviceMemory || 'unknown',
+                    
+                    // Fingerprints
+                    canvasFingerprint: canvasFingerprint,
+                    webglFingerprint: webglFingerprint,
+                    
+                    // Additional entropy
+                    localStorage: typeof(Storage) !== 'undefined',
+                    sessionStorage: typeof(Storage) !== 'undefined',
+                    indexedDB: typeof(indexedDB) !== 'undefined',
+                    
+                    // Timestamp
+                    timestamp: new Date().toISOString()
+                };
+                
+                isDataCollected = true;
+                updateUI();
+                
+            } catch (error) {
+                console.error('Error collecting device data:', error);
+                showError('Failed to collect device information');
+            }
+        }
+        
+        // Update UI with collected information
+        function updateUI() {
+            const statusDiv = document.getElementById('status');
+            const deviceInfoDiv = document.getElementById('device-info');
+            const verifyBtn = document.getElementById('verify-btn');
+            
+            if (isDataCollected) {
+                statusDiv.className = 'status success';
+                statusDiv.innerHTML = '✅ Device information collected successfully';
+                
+                // Show device info
+                document.getElementById('browser-info').textContent = 
+                    `Browser: ${getBrowserName()} on ${deviceData.platform}`;
+                document.getElementById('screen-info').textContent = 
+                    `Screen: ${deviceData.screenWidth}x${deviceData.screenHeight}, ${deviceData.colorDepth}-bit`;
+                document.getElementById('system-info').textContent = 
+                    `Language: ${deviceData.language}, Timezone: ${deviceData.timezone}`;
+                
+                deviceInfoDiv.style.display = 'block';
+                verifyBtn.disabled = false;
+            }
+        }
+        
+        // Get browser name from user agent
+        function getBrowserName() {
+            const ua = navigator.userAgent;
+            if (ua.includes('Chrome') && !ua.includes('Edge')) return 'Chrome';
+            if (ua.includes('Firefox')) return 'Firefox';
+            if (ua.includes('Safari') && !ua.includes('Chrome')) return 'Safari';
+            if (ua.includes('Edge')) return 'Edge';
+            return 'Unknown';
+        }
+        
+        // Show error message
+        function showError(message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status error';
+            statusDiv.innerHTML = `❌ ${message}`;
+        }
+        
+        // Show loading state
+        function showLoading(message) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status loading';
+            statusDiv.innerHTML = `<span class="spinner"></span>${message}`;
+        }
+        
+        // Verify device with backend
+        async function verifyDevice() {
+            if (!isDataCollected) {
+                showError('Device information not collected yet');
+                return;
+            }
+            
+            const params = getUrlParams();
+            if (!params.token || !params.user_id) {
+                showError('Invalid verification link - missing parameters');
+                return;
+            }
+            
+            showLoading('Verifying device...');
+            document.getElementById('verify-btn').disabled = true;
+            
+            try {
+                // Replace with your actual bot webhook URL
+                const webhookUrl = 'https://YOUR_BOT_WEBHOOK_URL.replit.dev/verify_device';
+                
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_id: params.user_id,
+                        token: params.token,
+                        device_data: deviceData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    const statusDiv = document.getElementById('status');
+                    statusDiv.className = 'status success';
+                    statusDiv.innerHTML = '✅ Device verified successfully! You can close this page.';
+                    
+                    // Auto-close after 3 seconds
+                    setTimeout(() => {
+                        window.close();
+                    }, 3000);
+                } else {
+                    showError(result.message || 'Verification failed');
+                    document.getElementById('verify-btn').disabled = false;
+                }
+                
+            } catch (error) {
+                console.error('Verification error:', error);
+                showError('Network error - please check your connection and try again');
+                document.getElementById('verify-btn').disabled = false;
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const params = getUrlParams();
+            
+            if (!params.token || !params.user_id) {
+                showError('Invalid verification link - please get a new link from the bot');
+                return;
+            }
+            
+            // Start collecting device data
+            collectDeviceData();
+        });
+        
+        // Handle page visibility change
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                console.log('Page hidden - pausing operations');
+            } else {
+                console.log('Page visible - resuming operations');
+            }
+        });
+    </script>
+</body>
+  </html>
 
